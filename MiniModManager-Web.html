@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mini Mod Manager</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0c0f16;--panel:#151b27;--panel2:#1c2433;--panel3:#0f141e;--line:#273044;--line2:#344058;
+  --text:#eef3ff;--muted:#8d9bb5;--accent:#5fd9b0;--accent2:#4e8dff;--danger:#ff6b6b;--warn:#f2c14e;
+  --radius:16px;--shadow:0 10px 30px #0006;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;color:var(--text);font:14px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:
+    radial-gradient(900px 420px at 10% -10%,#1b3b4a55,transparent 60%),
+    radial-gradient(700px 380px at 95% 0%,#2a3a7a44,transparent 60%),
+    var(--bg);
+  background-attachment:fixed}
+a{color:var(--accent2);text-decoration:none}a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hidden{display:none!important}
+.muted{color:var(--muted)}.small{font-size:12px}
+
+/* Header */
+header{position:sticky;top:0;z-index:5;background:#0c0f16cc;backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.header-in{max-width:1180px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;gap:12px;align-items:center}
+.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#06131a;font-size:22px;font-weight:900;box-shadow:0 6px 18px #4e8dff44}
+.brand h1{font-size:18px;margin:0;letter-spacing:-.01em}
+.brand p{margin:0;color:var(--muted);font-size:12px}
+.status{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.status i{width:8px;height:8px;border-radius:50%;background:#ff9a5b;box-shadow:0 0 0 3px #ff9a5b22}
+.status.on{color:var(--text)}.status.on i{background:var(--accent);box-shadow:0 0 0 3px #5fd9b022}
+
+main{max-width:1180px;margin:0 auto;padding:22px 20px 40px}
+
+/* Controls */
+button,select,input{font:inherit;color:var(--text);border:1px solid var(--line);background:var(--panel2);border-radius:11px;padding:9px 14px;transition:border-color .15s,background .15s,transform .05s}
+button{cursor:pointer;display:inline-flex;align-items:center;gap:7px;justify-content:center;white-space:nowrap}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:linear-gradient(135deg,var(--accent),#46c4cf);color:#05161a;border-color:transparent;font-weight:700}
+button.primary:hover:not(:disabled){filter:brightness(1.08)}
+button.danger{background:var(--danger);color:#240808;border-color:transparent;font-weight:700}
+button.ghost{background:transparent}
+button.icon{padding:8px 10px}
+button.icon.del:hover{border-color:var(--danger);color:var(--danger)}
+input,select{width:auto}
+input[type=text],input:not([type]),input[type=search]{width:100%}
+input::placeholder{color:#62708a}
+select{appearance:none;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238d9bb5' stroke-width='2'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
+.field{position:relative;flex:1;min-width:180px}
+.field svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.field input{padding-left:36px}
+
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.toolbar .grow{flex:1}
+
+.notice{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:#2e2a1a;border:1px solid #5c4d24;color:#f3dea6;margin-bottom:16px;font-size:13px}
+.notice.info{background:#152a30;border-color:#255058;color:#bfe9de}
+
+/* Tabs */
+.tabs{display:inline-flex;gap:4px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:18px;max-width:100%;overflow:auto}
+.tab{background:transparent;border:0;color:var(--muted);padding:9px 16px;border-radius:10px;font-weight:600}
+.tab:hover:not(:disabled){color:var(--text);border-color:transparent}
+.tab.active{background:var(--panel2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
+.tab .count{font-size:11px;background:#2b364b;border-radius:99px;padding:1px 8px;color:#b9c7de}
+
+/* Layout */
+.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(270px,.8fr);gap:16px;align-items:start}
+.panel{background:linear-gradient(160deg,#182030,#131925);border:1px solid var(--line);border-radius:var(--radius);padding:18px;min-width:0}
+.panel h2{font-size:15px;margin:0 0 4px;letter-spacing:-.005em}
+.panel h3{font-size:12px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.stack{display:grid;gap:14px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{font-size:11px;padding:3px 9px;border-radius:99px;background:#26324a;color:#bccbe4;font-weight:600}
+.pill.ok{background:#17382f;color:#8ff0cd}.pill.off{background:#432a30;color:#ffb5a9}
+
+/* Segmented */
+.seg{display:inline-flex;background:var(--panel3);border:1px solid var(--line);border-radius:11px;padding:3px}
+.seg button{border:0;background:transparent;padding:6px 12px;border-radius:8px;color:var(--muted);font-size:13px}
+.seg button.active{background:var(--panel2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
+
+/* Mod list */
+.mod{display:flex;gap:12px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:var(--panel3);margin-top:8px;transition:border-color .15s,opacity .15s}
+.mod:hover{border-color:var(--line2)}
+.mod.is-off{opacity:.62}
+.mod-ico{width:38px;height:38px;border-radius:10px;flex:none;display:grid;place-items:center;font-weight:800;font-size:15px;color:#06131a}
+.mod .info{min-width:0;flex:1}
+.mod strong{display:block;overflow-wrap:anywhere;font-weight:600;font-size:13.5px}
+.mod.is-off strong{text-decoration:line-through;text-decoration-color:#ffffff33}
+.switch{width:44px;height:25px;padding:0;border-radius:99px;background:#2b364b;border:1px solid var(--line2);position:relative;flex:none}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:#9fb0cc;transition:transform .18s,background .18s}
+.switch[aria-checked=true]{background:#1f5c4b;border-color:#2f8a70}
+.switch[aria-checked=true]::after{transform:translateX(19px);background:var(--accent)}
+.switch.busy{opacity:.5;pointer-events:none}
+
+.empty{padding:34px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line2);border-radius:14px}
+.empty .big{font-size:34px;display:block;margin-bottom:6px}
+.empty b{display:block;color:var(--text);font-size:15px;margin-bottom:4px}
+.empty button{margin-top:14px}
+
+/* Skeleton */
+.skel{height:62px;border-radius:13px;margin-top:8px;background:linear-gradient(90deg,#141a26 25%,#1b2434 50%,#141a26 75%);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{padding:12px;background:var(--panel3);border:1px solid var(--line);border-radius:12px}
+.stat b{font-size:22px;display:block;line-height:1.1}
+.stat.green b{color:var(--accent)}.stat.red b{color:#ff9a8f}
+.bar{height:7px;border-radius:99px;background:#222c3f;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .25s}
+
+/* Discover */
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:6px 13px;border-radius:99px;background:var(--panel3);font-size:13px;color:var(--muted)}
+.chip.active{background:#173b34;border-color:var(--accent);color:var(--accent);font-weight:600}
+.result{display:flex;gap:14px;padding:14px;border:1px solid var(--line);background:var(--panel3);border-radius:14px;margin-top:10px}
+.result:hover{border-color:var(--line2)}
+.result img,.result .ph{width:56px;height:56px;border-radius:13px;flex:none;object-fit:cover;background:var(--panel2)}
+.result .ph{display:grid;place-items:center;font-size:22px;font-weight:800;color:#06131a;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.result .body{min-width:0;flex:1}
+.result p{margin:3px 0 8px;color:#b4c0d6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.result .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.result-actions{display:flex;flex-direction:column;gap:8px;align-items:stretch;justify-content:center;flex:none}
+.result-actions a{text-align:center;font-size:12px}
+.result-actions button.done{background:#17382f;border-color:#2f8a70;color:#8ff0cd}
+
+/* Dropzone */
+.drop{display:block;border:2px dashed var(--line2);border-radius:16px;padding:34px 16px;text-align:center;color:var(--muted);cursor:pointer;transition:all .15s}
+.drop:hover,.drop.over{border-color:var(--accent);background:#5fd9b00d;color:var(--text)}
+.drop b{display:block;color:var(--text);font-size:15px;margin:4px 0}
+.pack-head{display:flex;gap:14px;align-items:center}
+.pack-head .ph{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:linear-gradient(135deg,#4e8dff,#9b6bff)}
+.pack-list{max-height:260px;overflow:auto;margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel3)}
+.pack-list div{padding:7px 12px;border-bottom:1px solid var(--line);font-size:12.5px;display:flex;justify-content:space-between;gap:10px}
+.pack-list div:last-child{border:0}
+
+.footer{margin-top:24px;color:var(--muted);font-size:12px;text-align:center}
+
+/* Dialog */
+dialog{border:1px solid var(--line2);background:var(--panel);color:var(--text);border-radius:18px;padding:22px;width:min(420px,calc(100vw - 32px));box-shadow:var(--shadow)}
+dialog::backdrop{background:#05080dcc;backdrop-filter:blur(3px)}
+dialog h3{margin:0 0 6px;font-size:17px;text-transform:none;letter-spacing:0;color:var(--text)}
+dialog p{margin:0 0 14px;color:var(--muted);overflow-wrap:anywhere}
+dialog .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+
+/* Toasts */
+#toasts{position:fixed;right:18px;bottom:18px;display:grid;gap:8px;z-index:20;max-width:min(380px,calc(100vw - 36px))}
+.toast{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--line2);box-shadow:var(--shadow);animation:in .2s ease-out}
+.toast.ok{border-left:3px solid var(--accent)}.toast.err{border-left:3px solid var(--danger)}.toast.info{border-left:3px solid var(--accent2)}
+.toast.out{opacity:0;transform:translateY(6px);transition:all .25s}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+
+@media(max-width:820px){
+  .layout{grid-template-columns:1fr}
+  header{position:static}
+  .result{flex-wrap:wrap}.result-actions{flex-direction:row;width:100%}.result-actions>*{flex:1}
+  .mod .size{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="header-in">
+  <div class="brand"><div class="logo">M</div><div><h1>Mini Mod Manager</h1><p>Gestionnaire de mods Minecraft</p></div></div>
+  <span class="status" id="statusBox"><i></i><span id="status">Dossier non connecté</span></span>
+</div></header>
+
+<main>
+  <div class="notice hidden" id="compatNotice"></div>
+
+  <div class="toolbar">
+    <button class="primary" id="chooseFolder">📁 Connecter le dossier mods</button>
+    <select id="profileSelect" aria-label="Profil"></select>
+    <button id="newProfile" title="Créer un profil">＋ Profil</button>
+    <button id="delProfile" class="ghost" title="Supprimer ce profil">🗑</button>
+    <span class="grow"></span>
+    <button id="refresh" title="Relire le dossier">↻ Actualiser</button>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" role="tab" data-tab="mods">🧩 Mes mods <span class="count" id="tabCount">0</span></button>
+    <button class="tab" role="tab" data-tab="discover">🔎 Découvrir</button>
+    <button class="tab" role="tab" data-tab="packs">📦 Modpacks</button>
+  </nav>
+
+  <!-- MODS -->
+  <section id="mods" class="layout">
+    <div class="panel">
+      <div class="panel-head"><h2>Mods installés</h2><span class="pill" id="modCount">0 mod</span></div>
+      <div class="row" style="margin-bottom:6px">
+        <div class="field">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="filterMods" placeholder="Filtrer les mods…" type="search">
+        </div>
+        <div class="seg" id="statusSeg">
+          <button class="active" data-f="all">Tous</button><button data-f="on">Actifs</button><button data-f="off">Désactivés</button>
+        </div>
+        <select id="sortMods" aria-label="Trier">
+          <option value="name">Nom A→Z</option><option value="size">Taille ↓</option><option value="state">Désactivés d'abord</option>
+        </select>
+      </div>
+      <div id="modList"></div>
+    </div>
+
+    <aside class="panel stack">
+      <div>
+        <h3>Vue d'ensemble</h3>
+        <div class="stats">
+          <div class="stat"><b id="totalStat">0</b><span class="muted small">Mods</span></div>
+          <div class="stat green"><b id="enabledStat">0</b><span class="muted small">Actifs</span></div>
+          <div class="stat red"><b id="disabledStat">0</b><span class="muted small">Désactivés</span></div>
+        </div>
+        <div class="muted small" style="margin-top:10px">Poids total : <b id="sizeStat" style="color:var(--text)">0 Mo</b></div>
+      </div>
+      <div>
+        <h3>Profil actuel</h3>
+        <div id="profileInfo"></div>
+        <p class="small muted" style="margin:10px 0 0">Les profils mémorisent le loader et la version choisis. Ils ne créent pas d'instances Minecraft isolées.</p>
+      </div>
+      <button id="exportList">⬇ Exporter la liste (.txt)</button>
+    </aside>
+  </section>
+
+  <!-- DISCOVER -->
+  <section id="discover" class="panel hidden">
+    <h2>Découvrir des mods sur Modrinth</h2>
+    <p class="muted" style="margin:2px 0 14px">L'installation directe nécessite un dossier mods connecté et un fichier compatible avec le loader et la version choisis.</p>
+    <div class="row" style="flex-wrap:nowrap">
+      <div class="field">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="query" placeholder="Ex. Sodium, JEI, minimap…" type="search">
+      </div>
+      <button class="primary" id="searchBtn">Rechercher</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div class="chips" id="loaderChips" role="radiogroup" aria-label="Loader">
+        <button class="chip active" data-l="fabric">Fabric</button>
+        <button class="chip" data-l="forge">Forge</button>
+        <button class="chip" data-l="neoforge">NeoForge</button>
+        <button class="chip" data-l="quilt">Quilt</button>
+      </div>
+      <input id="mcVersion" value="1.20.1" style="max-width:110px" aria-label="Version Minecraft" placeholder="1.20.1">
+    </div>
+    <div id="searchResults" style="margin-top:8px"><div class="empty"><span class="big">🔎</span><b>Cherche un mod</b>Entre un nom puis lance la recherche.</div></div>
+  </section>
+
+  <!-- PACKS -->
+  <section id="packs" class="panel hidden">
+    <h2>Modpacks</h2>
+    <p class="muted" style="margin:2px 0 14px">Importe un fichier .mrpack pour consulter son contenu et télécharger les fichiers hébergés sur Modrinth. Les fichiers externes sont ignorés.</p>
+    <label class="drop" id="drop" for="packFile">
+      <span style="font-size:30px">📦</span>
+      <b>Glisse un fichier .mrpack ici</b>
+      <span class="small">ou clique pour le choisir</span>
+    </label>
+    <input type="file" id="packFile" accept=".mrpack,.zip" class="hidden">
+    <div id="packInfo" style="margin-top:16px"></div>
+  </section>
+
+  <div class="footer">Les fichiers restent sur ton appareil · La recherche Modrinth nécessite Internet · Pense à sauvegarder ton dossier mods avant toute modification.</div>
+</main>
+
+<dialog id="dlg">
+  <h3 id="dlgTitle"></h3><p id="dlgText"></p>
+  <input id="dlgInput" class="hidden" autocomplete="off">
+  <div class="actions"><button id="dlgCancel">Annuler</button><button id="dlgOk" class="primary">OK</button></div>
+</dialog>
+<div id="toasts" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let dir=null,files=[],pack=null,scanning=false,statusFilter='all';
+let profiles=JSON.parse(localStorage.getItem('mmm_profiles')||'[]');
+let active=Math.min(+(localStorage.getItem('mmm_active')||0),Math.max(profiles.length-1,0));
+if(!profiles.length)profiles=[{name:'Profil principal',loader:'fabric',version:'1.20.1',folder:null,states:{}}];
+const save=()=>{localStorage.setItem('mmm_profiles',JSON.stringify(profiles));localStorage.setItem('mmm_active',active)};
+const current=()=>profiles[active]||profiles[0];
+const fmtSize=b=>b>=1048576?(b/1048576).toFixed(2)+' Mo':Math.max(1,Math.round(b/1024))+' Ko';
+const cleanName=n=>n.replace(/\.disabled$/i,'').replace(/\.jar$/i,'');
+const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
+const icoStyle=s=>`background:linear-gradient(135deg,hsl(${hue(s)} 70% 62%),hsl(${(hue(s)+50)%360} 70% 55%))`;
+
+/* ---------- Toasts & dialogues ---------- */
+function toast(msg,type='info',ms=3800){
+  const t=document.createElement('div');t.className='toast '+type;
+  t.innerHTML=`<span>${type==='ok'?'✅':type==='err'?'⚠️':'ℹ️'}</span><div>${esc(msg)}</div>`;
+  $('#toasts').append(t);
+  setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),260)},ms);
+}
+function ask({title,text='',ok='Confirmer',danger=false,input=null}){
+  return new Promise(res=>{
+    const d=$('#dlg'),inp=$('#dlgInput'),okb=$('#dlgOk');
+    $('#dlgTitle').textContent=title;$('#dlgText').textContent=text;
+    inp.classList.toggle('hidden',input===null);if(input!==null)inp.value=input;
+    okb.textContent=ok;okb.className=danger?'danger':'primary';
+    const fin=v=>{d.close();res(v)};
+    okb.onclick=()=>fin(input!==null?(inp.value.trim()||null):true);
+    $('#dlgCancel').onclick=()=>fin(input!==null?null:false);
+    inp.onkeydown=e=>{if(e.key==='Enter')okb.click()};
+    d.oncancel=()=>res(input!==null?null:false);
+    d.showModal();if(input!==null)inp.select();
+  });
+}
+function setStatus(t,on){$('#status').textContent=t;$('#statusBox').classList.toggle('on',!!on)}
+
+/* ---------- Profils ---------- */
+function renderProfiles(){
+  const sel=$('#profileSelect');sel.innerHTML='';
+  profiles.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=p.name;sel.append(o)});
+  sel.value=active;
+  const p=current();
+  $('#profileInfo').innerHTML=`<div style="font-weight:700;margin-bottom:6px">${esc(p.name)}</div><div class="row" style="gap:6px"><span class="pill">${esc(p.loader)}</span><span class="pill">Minecraft ${esc(p.version)}</span></div>`;
+  $('#delProfile').disabled=profiles.length<2;
+}
+function syncControls(){
+  const p=current();$('#mcVersion').value=p.version;
+  document.querySelectorAll('#loaderChips .chip').forEach(c=>c.classList.toggle('active',c.dataset.l===p.loader));
+}
+
+/* ---------- Mods ---------- */
+async function scan(){
+  if(!dir)return;scanning=true;renderMods();
+  try{
+    files=[];
+    for await(const [name,h] of dir.entries()){
+      if(h.kind==='file'&&/\.(jar|jar\.disabled)$/i.test(name)){
+        const f=await h.getFile();files.push({name,handle:h,size:f.size,disabled:/\.disabled$/i.test(name)});
+      }
+    }
+  }catch(e){toast('Lecture du dossier impossible : '+e.message,'err')}
+  scanning=false;renderMods();
+}
+function renderMods(){
+  const root=$('#modList'),q=$('#filterMods').value.toLowerCase().trim(),sort=$('#sortMods').value;
+  const total=files.length,on=files.filter(f=>!f.disabled).length;
+  $('#modCount').textContent=total+(total>1?' mods':' mod');$('#tabCount').textContent=total;
+  $('#totalStat').textContent=total;$('#enabledStat').textContent=on;$('#disabledStat').textContent=total-on;
+  $('#sizeStat').textContent=fmtSize(files.reduce((a,f)=>a+f.size,0));
+  if(scanning){root.innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';renderProfiles();return}
+  if(!dir){root.innerHTML='<div class="empty"><span class="big">📁</span><b>Aucun dossier connecté</b>Choisis ton dossier <code>mods</code> pour voir et gérer tes mods.<br><button class="primary" id="emptyConnect">Connecter le dossier</button></div>';$('#emptyConnect').onclick=connect;renderProfiles();return}
+  if(!total){root.innerHTML='<div class="empty"><span class="big">🫙</span><b>Dossier vide</b>Aucun fichier .jar trouvé. Va dans « Découvrir » pour en ajouter.</div>';renderProfiles();return}
+  let list=files.filter(f=>f.name.toLowerCase().includes(q)&&(statusFilter==='all'||(statusFilter==='on'?!f.disabled:f.disabled)));
+  list.sort((a,b)=>sort==='size'?b.size-a.size:sort==='state'?(b.disabled-a.disabled)||a.name.localeCompare(b.name):a.name.localeCompare(b.name));
+  if(!list.length){root.innerHTML='<div class="empty"><span class="big">🕵️</span><b>Aucun résultat</b>Aucun mod ne correspond à ce filtre.</div>';renderProfiles();return}
+  root.innerHTML=list.map(f=>{const n=cleanName(f.name);return`<div class="mod ${f.disabled?'is-off':''}">
+    <div class="mod-ico" style="${icoStyle(n)}">${esc(n.charAt(0).toUpperCase())}</div>
+    <div class="info"><strong>${esc(n)}</strong><span class="muted small">${f.disabled?'Désactivé':'Actif'} <span class="size">· ${fmtSize(f.size)}</span></span></div>
+    <button class="switch" role="switch" aria-checked="${!f.disabled}" aria-label="${f.disabled?'Activer':'Désactiver'} ${esc(n)}" data-toggle="${esc(f.name)}"></button>
+    <button class="icon del" data-delete="${esc(f.name)}" title="Supprimer" aria-label="Supprimer ${esc(n)}">✕</button></div>`}).join('');
+  root.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggleMod(b));
+  root.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>deleteMod(b.dataset.delete));
+  renderProfiles();
+}
+async function toggleMod(btn){
+  const f=files.find(x=>x.name===btn.dataset.toggle);if(!f)return;btn.classList.add('busy');
+  try{
+    const file=await f.handle.getFile();
+    const newName=f.disabled?f.name.replace(/\.disabled$/i,''):f.name+'.disabled';
+    const target=await dir.getFileHandle(newName,{create:true});
+    const w=await target.createWritable();await w.write(await file.arrayBuffer());await w.close();
+    await dir.removeEntry(f.name);
+    toast(`${cleanName(f.name)} ${f.disabled?'activé':'désactivé'}`,'ok',2200);
+    await scan();
+  }catch(e){btn.classList.remove('busy');toast('Impossible de modifier ce fichier : '+e.message,'err')}
+}
+async function deleteMod(name){
+  const ok=await ask({title:'Supprimer ce mod ?',text:name+' sera définitivement supprimé du dossier.',ok:'Supprimer',danger:true});
+  if(!ok)return;
+  try{await dir.removeEntry(name);toast('Mod supprimé','ok',2200);await scan()}catch(e){toast(e.message,'err')}
+}
+async function connect(){
+  try{
+    if(!window.showDirectoryPicker){toast('Ce navigateur ne prend pas en charge l’accès direct aux dossiers.','err');return}
+    dir=await showDirectoryPicker({mode:'readwrite'});
+    setStatus('Connecté : '+dir.name,true);toast('Dossier connecté','ok',2200);await scan();
+  }catch(e){if(e.name!=='AbortError')toast(e.message,'err')}
+}
+$('#chooseFolder').onclick=connect;
+$('#refresh').onclick=()=>dir?scan():toast('Connecte d’abord ton dossier mods.','info');
+$('#filterMods').oninput=renderMods;$('#sortMods').onchange=renderMods;
+$('#statusSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;statusFilter=b.dataset.f;document.querySelectorAll('#statusSeg button').forEach(x=>x.classList.toggle('active',x===b));renderMods()};
+$('#exportList').onclick=()=>{
+  if(!files.length)return toast('Aucun mod à exporter.','info');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([files.map(f=>f.name).join('\n')],{type:'text/plain'}));
+  a.download='mods-list.txt';a.click();URL.revokeObjectURL(a.href);
+};
+
+/* ---------- Profils : actions ---------- */
+$('#profileSelect').onchange=e=>{active=+e.target.value;save();syncControls();renderProfiles()};
+$('#newProfile').onclick=async()=>{
+  const n=await ask({title:'Nouveau profil',text:'Donne un nom à ce profil.',input:'Nouveau profil',ok:'Créer'});if(!n)return;
+  profiles.push({name:n,loader:current().loader,version:current().version,folder:null,states:{}});active=profiles.length-1;save();syncControls();renderProfiles();
+};
+$('#delProfile').onclick=async()=>{
+  if(profiles.length<2)return;
+  if(!await ask({title:'Supprimer le profil ?',text:`« ${current().name} » sera retiré (tes mods ne sont pas touchés).`,ok:'Supprimer',danger:true}))return;
+  profiles.splice(active,1);active=0;save();syncControls();renderProfiles();
+};
+
+/* ---------- Onglets ---------- */
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));
+  ['mods','discover','packs'].forEach(id=>$('#'+id).classList.toggle('hidden',id!==b.dataset.tab));
+});
+
+/* ---------- Loader / version ---------- */
+document.querySelectorAll('#loaderChips .chip').forEach(c=>c.onclick=()=>{
+  current().loader=c.dataset.l;save();syncControls();renderProfiles();if($('#query').value.trim())search();
+});
+$('#mcVersion').onchange=e=>{current().version=e.target.value.trim();save();renderProfiles()};
+
+/* ---------- Modrinth ---------- */
+async function search(){
+  const q=$('#query').value.trim();if(!q)return;
+  const root=$('#searchResults');root.innerHTML='<div class="skel" style="height:88px"></div><div class="skel" style="height:88px"></div><div class="skel" style="height:88px"></div>';
+  const v=$('#mcVersion').value.trim(),l=current().loader;
+  try{
+    const url='https://api.modrinth.com/v2/search?query='+encodeURIComponent(q)+'&facets='+encodeURIComponent(JSON.stringify([['project_type:mod'],['versions:'+v],['categories:'+l]]));
+    const r=await fetch(url);if(!r.ok)throw Error('HTTP '+r.status);
+    const data=await r.json();
+    if(!data.hits.length){root.innerHTML='<div class="empty"><span class="big">🤷</span><b>Aucun résultat</b>Essaie un autre nom, loader ou version.</div>';return}
+    root.innerHTML=data.hits.slice(0,15).map(x=>`<div class="result">
+      ${x.icon_url?`<img src="${esc(x.icon_url)}" alt="" loading="lazy">`:`<div class="ph">${esc((x.title||'?').charAt(0).toUpperCase())}</div>`}
+      <div class="body"><strong>${esc(x.title)}</strong> <span class="muted small">par ${esc(x.author)}</span>
+        <p>${esc(x.description||'')}</p>
+        <div class="meta"><span class="pill">⬇ ${x.downloads.toLocaleString('fr-FR')}</span><span class="pill">Client : ${esc(x.client_side||'?')}</span><span class="pill">Serveur : ${esc(x.server_side||'?')}</span></div></div>
+      <div class="result-actions"><button class="primary" data-install="${esc(x.project_id)}">Installer</button><a target="_blank" rel="noopener" href="https://modrinth.com/mod/${encodeURIComponent(x.slug)}">Voir sur Modrinth ↗</a></div></div>`).join('');
+    root.querySelectorAll('[data-install]').forEach(b=>b.onclick=()=>installProject(b.dataset.install,b));
+  }catch(e){root.innerHTML=`<div class="empty"><span class="big">📡</span><b>Erreur de recherche</b>${esc(e.message)}</div>`}
+}
+$('#searchBtn').onclick=search;$('#query').onkeydown=e=>{if(e.key==='Enter')search()};
+
+async function installProject(id,btn){
+  if(!dir){toast('Connecte d’abord ton dossier mods.','info');return}
+  const old=btn.textContent;btn.disabled=true;btn.textContent='Recherche…';
+  try{
+    const v=$('#mcVersion').value.trim(),l=current().loader;
+    const r=await fetch(`https://api.modrinth.com/v2/project/${id}/version?game_versions=${encodeURIComponent(JSON.stringify([v]))}&loaders=${encodeURIComponent(JSON.stringify([l]))}`);
+    const versions=await r.json();
+    const ver=versions.find(x=>x.files&&x.files.some(f=>f.primary))||versions[0];
+    if(!ver)throw Error('Aucun fichier compatible trouvé.');
+    const file=ver.files.find(f=>f.primary)||ver.files[0];
+    btn.disabled=false;btn.textContent=old;
+    if(!await ask({title:'Installer ce mod ?',text:`${file.filename} (${fmtSize(file.size||0)}) sera ajouté au dossier connecté.`,ok:'Installer'}))return;
+    btn.disabled=true;btn.textContent='Téléchargement…';
+    const res=await fetch(file.url);if(!res.ok)throw Error('Téléchargement impossible : '+res.status);
+    const h=await dir.getFileHandle(file.filename,{create:true});
+    const w=await h.createWritable();await w.write(await res.blob());await w.close();
+    btn.textContent='✓ Installé';btn.classList.remove('primary');btn.classList.add('done');
+    toast(file.filename+' installé','ok');await scan();
+  }catch(e){
+    btn.disabled=false;btn.textContent=old;
+    toast('Installation impossible : '+e.message+'. Tu peux télécharger le fichier depuis la page Modrinth.','err',6000);
+  }
+}
+
+/* ---------- Modpacks ---------- */
+const drop=$('#drop');
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)loadPack(f)});
+$('#packFile').onchange=e=>{const f=e.target.files[0];if(f)loadPack(f);e.target.value=''};
+async function loadPack(f){
+  if(!window.JSZip)return toast('La bibliothèque ZIP ne s’est pas chargée. Vérifie ta connexion.','err');
+  try{
+    const z=await JSZip.loadAsync(f),ix=z.file('modrinth.index.json');
+    if(!ix)throw Error('Ce fichier ne contient pas modrinth.index.json.');
+    const data=JSON.parse(await ix.async('text'));pack={data,files:data.files||[]};
+    const hosted=pack.files.filter(x=>(x.downloads||[]).some(u=>u.includes('cdn.modrinth.com')));
+    const deps=data.dependencies||{};
+    const loader=['fabric-loader','forge','neoforge','quilt-loader'].find(k=>deps[k]);
+    $('#packInfo').innerHTML=`<div class="panel" style="background:var(--panel3)">
+      <div class="pack-head"><div class="ph">📦</div><div style="min-width:0"><h2 style="margin:0">${esc(data.name||f.name)}</h2><div class="muted">${esc(data.summary||'')}</div>
+        <div class="row" style="gap:6px;margin-top:6px"><span class="pill">Minecraft ${esc(deps.minecraft||'?')}</span>${loader?`<span class="pill">${esc(loader.replace('-loader',''))} ${esc(deps[loader])}</span>`:''}<span class="pill">${pack.files.length} fichier(s)</span><span class="pill ok">${hosted.length} sur Modrinth</span></div></div></div>
+      <div class="pack-list">${pack.files.map(x=>`<div><span>${esc(x.path.split('/').pop())}</span><span class="muted">${(x.downloads||[]).some(u=>u.includes('cdn.modrinth.com'))?'Modrinth':'externe'}</span></div>`).join('')||'<div class="muted">Aucun fichier listé.</div>'}</div>
+      <div class="notice info" style="margin:14px 0">Vérifie que le dossier connecté correspond au bon profil et au bon loader avant d’installer.</div>
+      <div id="packProg" class="hidden" style="margin-bottom:12px"><div class="bar"><i id="packBar"></i></div><div class="small muted" id="packTxt" style="margin-top:6px"></div></div>
+      <button class="primary" id="installPackBtn" ${hosted.length?'':'disabled'}>⬇ Installer les ${hosted.length} fichier(s) Modrinth</button></div>`;
+    $('#installPackBtn').onclick=installPack;
+  }catch(err){$('#packInfo').innerHTML=`<div class="empty"><span class="big">⚠️</span><b>Import impossible</b>${esc(err.message)}</div>`}
+}
+async function installPack(){
+  if(!dir)return toast('Connecte le dossier mods du profil cible avant installation.','info');
+  if(!pack)return;
+  const list=pack.files.filter(f=>(f.downloads||[]).some(u=>u.includes('cdn.modrinth.com')));
+  if(!await ask({title:'Installer le modpack ?',text:`${list.length} fichier(s) seront téléchargés dans le dossier connecté. Fais une sauvegarde avant de continuer.`,ok:'Installer'}))return;
+  const btn=$('#installPackBtn');btn.disabled=true;$('#packProg').classList.remove('hidden');
+  let done=0,failed=0;
+  for(let i=0;i<list.length;i++){
+    const f=list[i];$('#packTxt').textContent=`${i+1}/${list.length} · ${f.path.split('/').pop()}`;
+    try{
+      const url=f.downloads.find(u=>u.includes('cdn.modrinth.com'));
+      const r=await fetch(url);if(!r.ok)throw Error(r.status);
+      const h=await dir.getFileHandle(f.path.split('/').pop(),{create:true});
+      const w=await h.createWritable();await w.write(await r.blob());await w.close();done++;
+    }catch(err){failed++;console.warn(err)}
+    $('#packBar').style.width=((i+1)/list.length*100)+'%';
+  }
+  $('#packTxt').textContent=`Terminé : ${done} installé(s)${failed?`, ${failed} en échec`:''}.`;
+  btn.disabled=false;await scan();
+  toast(`${done} fichier(s) installé(s) sur ${list.length}.`,failed?'err':'ok',5000);
+}
+
+/* ---------- Init ---------- */
+(function init(){
+  syncControls();renderProfiles();renderMods();
+  const n=$('#compatNotice');
+  if(!window.showDirectoryPicker||!window.isSecureContext){
+    n.classList.remove('hidden');
+    n.innerHTML='<span>⚠️</span><div>'+(!window.isSecureContext
+      ?'Cette page doit être ouverte en <b>HTTPS</b> (par exemple GitHub Pages) pour accéder au dossier Minecraft.'
+      :'Ton navigateur ne propose pas l’accès direct aux dossiers. Utilise Brave ou Chrome à jour.')+'</div>';
+  }
+})();
+</script>
+</body>
+</html>
